@@ -1,13 +1,22 @@
 def wajib_isi(**kolom):
     for nama, nilai in kolom.items():
-        if not str(nilai).strip():
+        if nilai is None or str(nilai).strip() == "":
             raise ValueError(f"Kolom '{nama}' wajib diisi.")
 
 
 def validasi_id(teks, nama="ID"):
     teks = teks.strip()
-    if not teks:
+
+    if teks == "":
         raise ValueError(f"Kolom {nama} belum diisi.")
-    if not teks.isdigit() or int(teks) == 0:
+
+    # Coba ubah teks menjadi angka. Jika gagal, tampilkan pesan yang mudah dipahami.
+    try:
+        angka = int(teks)
+    except ValueError:
         raise ValueError(f"{nama} harus berupa angka bulat lebih dari 0.")
-    return int(teks)
+
+    if angka <= 0:
+        raise ValueError(f"{nama} harus berupa angka bulat lebih dari 0.")
+
+    return angka
