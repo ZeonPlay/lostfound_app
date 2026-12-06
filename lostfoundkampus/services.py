@@ -151,42 +151,14 @@ class DaftarBarang:
         return barang
 
     def cari(self, kunci="", **filters):
+        """Kata kunci berupa angka dianggap ID dan dicari persis;
+        selain itu dicari sebagai potongan teks di semua kolom."""
         kunci = str(kunci).lower().strip()
-        hasil = []
 
-        # Jika isian berupa angka, anggap pengguna sedang mencari ID persis.
-        id_dicari = None
-        try:
-            id_dicari = int(kunci)
-        except ValueError:
-            id_dicari = None
-
-        if id_dicari is not None:
-            barang = self.cari_by_id(id_dicari)
-            if barang is not None:
-                hasil.append(barang)
+        if kunci.isdecimal():
+            hasil = self._cari_berdasarkan_id(int(kunci))
         else:
-            # Untuk teks biasa, periksa setiap laporan satu per satu.
-            for barang in self.data:
-                teks_barang = [
-                    barang.jenis,
-                    barang.nama,
-                    barang.deskripsi,
-                    barang.lokasi,
-                ]
-
-                # Detail tambahan juga boleh dicari, misalnya nama pelapor.
-                for nilai_detail in barang.detail.values():
-                    teks_barang.append(str(nilai_detail))
-
-                ditemukan = False
-                for teks in teks_barang:
-                    if kunci in str(teks).lower():
-                        ditemukan = True
-                        break
-
-                if ditemukan:
-                    hasil.append(barang)
+            hasil = self._cari_berdasarkan_teks(kunci)
 
         # Saring hasil berdasarkan atribut yang dikirim dengan **filters.
         atribut_yang_diizinkan = {
@@ -210,6 +182,34 @@ class DaftarBarang:
                     hasil_saringan.append(barang)
 
             hasil = hasil_saringan
+
+        return hasil
+
+    def _cari_berdasarkan_id(self, id):
+        barang = self.cari_by_id(id)
+        if barang is None:
+            return []
+        return [barang]
+
+    def _cari_berdasarkan_teks(self, kunci):
+        hasil = []
+
+        for barang in self.data:
+            teks_barang = [
+                barang.jenis,
+                barang.nama,
+                barang.deskripsi,
+                barang.lokasi,
+            ]
+
+            # Detail tambahan juga boleh dicari, misalnya nama pelapor.
+            for nilai_detail in barang.detail.values():
+                teks_barang.append(str(nilai_detail))
+
+            for teks in teks_barang:
+                if kunci in str(teks).lower():
+                    hasil.append(barang)
+                    break
 
         return hasil
 

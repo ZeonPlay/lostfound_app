@@ -1,3 +1,4 @@
+import json
 import os
 import tempfile
 import unittest
@@ -142,6 +143,50 @@ class TestDaftarBarang(unittest.TestCase):
 
             self.assertEqual(barang.detail["Nama penemu"], "Budi")
             self.assertIsNone(hasil_muat_ulang.peringatan)
+
+    def test_detail_disimpan_dengan_nama_kolom(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "data.json")
+            daftar = DaftarBarang(path)
+            daftar.laporkan(
+                BarangHilang,
+                "Dompet",
+                "Hitam",
+                "Kantin",
+                "Andi",
+                "0812",
+            )
+
+            with open(path, encoding="utf-8") as file:
+                isi = json.load(file)
+
+            self.assertEqual(
+                isi[0]["detail"],
+                {"Nama pelapor": "Andi", "Kontak pelapor": "0812"},
+            )
+
+    def test_muat_format_lama_detail_berupa_daftar(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "data.json")
+            data_lama = [
+                {
+                    "jenis": "TEMUAN",
+                    "id": 1,
+                    "nama": "Payung",
+                    "deskripsi": "Merah",
+                    "lokasi": "Aula",
+                    "detail": ["Budi", "Satpam"],
+                }
+            ]
+            with open(path, "w", encoding="utf-8") as file:
+                json.dump(data_lama, file)
+
+            daftar = DaftarBarang(path)
+
+            self.assertIsNone(daftar.peringatan)
+            barang = daftar.cari_by_id(1)
+            self.assertEqual(barang.detail["Nama penemu"], "Budi")
+            self.assertEqual(barang.detail["Barang dititipkan di"], "Satpam")
 
     def test_file_rusak_tidak_crash(self):
         with tempfile.TemporaryDirectory() as folder:
