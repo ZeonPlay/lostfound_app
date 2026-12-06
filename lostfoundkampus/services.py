@@ -1,3 +1,8 @@
+"""Logika pengolahan data laporan: sorting, searching, dan proses laporan.
+
+Modul ini tidak bergantung pada UI sehingga bisa diuji dengan unittest.
+"""
+
 from .models import (
     AKTIF,
     COCOK,
@@ -13,9 +18,25 @@ from .validasi import wajib_isi
 
 
 def urutkan(data, kunci=lambda barang: barang.id, terbalik=False):
+    """Mengurutkan data dengan algoritma Merge Sort.
+
+    Args:
+        data: kumpulan objek yang akan diurutkan (tidak diubah).
+        kunci: fungsi (biasanya lambda) yang mengambil nilai pembanding dari objek.
+        terbalik: True untuk urutan menurun.
+
+    Returns:
+        List baru yang sudah terurut.
+    """
     daftar = list(data)
 
     def bagi_dan_urutkan(bagian):
+        """Inti Merge Sort: bagi list menjadi dua, urutkan masing-masing
+        secara rekursif, lalu gabungkan keduanya secara berurutan.
+
+        Ditulis di dalam urutkan() agar bisa langsung memakai parameter kunci
+        tanpa harus dikirim ulang di setiap pemanggilan rekursif.
+        """
         if len(bagian) <= 1:
             return bagian
 
@@ -56,6 +77,13 @@ def urutkan(data, kunci=lambda barang: barang.id, terbalik=False):
 
 
 def cari_biner(data, id):
+    """Mencari laporan berdasarkan ID dengan algoritma Binary Search.
+
+    Syarat: data harus sudah terurut naik berdasarkan ID.
+
+    Returns:
+        Objek laporan jika ditemukan, atau None.
+    """
     kiri = 0
     kanan = len(data) - 1
 
@@ -74,6 +102,14 @@ def cari_biner(data, id):
 
 
 def hitung_status(*barang):
+    """Menghitung jumlah laporan untuk setiap status.
+
+    Args:
+        *barang: objek-objek laporan yang akan dihitung.
+
+    Returns:
+        Dict berisi nama status dan jumlahnya, misalnya {"Belum Ditemukan": 2}.
+    """
     hasil = {}
 
     for item in barang:
@@ -88,7 +124,19 @@ def hitung_status(*barang):
 
 
 class DaftarBarang:
+    """Mengelola seluruh laporan: menambah, mencari, memproses, dan menyimpan.
+
+    Atribut:
+        path: lokasi file JSON, None berarti data tidak disimpan ke file.
+        data: list laporan yang selalu terurut berdasarkan ID.
+        peringatan: pesan jika file data bermasalah saat dimuat, atau None.
+    """
     def __init__(self, path=None):
+        """Membuat daftar laporan dan memuat data dari file jika path diberikan.
+
+        Jika isi file tidak valid, aplikasi tetap berjalan dengan data kosong
+        dan pesan disimpan di atribut peringatan.
+        """
         self.path = path
         self.peringatan = None
         self.data = []
@@ -112,6 +160,7 @@ class DaftarBarang:
                 )
 
     def simpan(self):
+        """Menyimpan seluruh laporan ke file JSON (jika path diberikan)."""
         if self.path:
             data_siap_simpan = []
 
@@ -121,6 +170,20 @@ class DaftarBarang:
             simpan(self.path, data_siap_simpan)
 
     def laporkan(self, kelas, *nilai):
+        """Menambahkan laporan baru lalu menyimpannya ke file.
+
+        Args:
+            kelas: BarangHilang atau BarangTemuan.
+            *nilai: isian formulir, urutannya sama dengan kelas.form.
+
+        Returns:
+            Objek laporan yang baru dibuat.
+
+        Raises:
+            ValueError: jika jenis laporan salah, jumlah isian salah,
+                atau ada kolom yang kosong.
+            OSError: jika file gagal disimpan (laporan dibatalkan).
+        """
         if kelas not in (BarangHilang, BarangTemuan):
             raise ValueError("Jenis laporan tidak dikenal.")
 
@@ -151,8 +214,21 @@ class DaftarBarang:
         return barang
 
     def cari(self, kunci="", **filters):
-        """Kata kunci berupa angka dianggap ID dan dicari persis;
-        selain itu dicari sebagai potongan teks di semua kolom."""
+        """Mencari laporan dengan kata kunci lalu menyaringnya dengan filter.
+
+        Kata kunci berupa angka dianggap ID dan dicari persis;
+        selain itu dicari sebagai potongan teks di semua kolom.
+
+        Args:
+            kunci: kata kunci pencarian. Kosong berarti semua laporan.
+            **filters: saringan atribut, misalnya jenis="HILANG".
+
+        Returns:
+            List laporan yang cocok.
+
+        Raises:
+            ValueError: jika nama filter tidak dikenal.
+        """
         kunci = str(kunci).lower().strip()
 
         if kunci.isdecimal():
@@ -186,12 +262,16 @@ class DaftarBarang:
         return hasil
 
     def _cari_berdasarkan_id(self, id):
+        """Mengembalikan list berisi satu laporan dengan ID tersebut, atau list kosong."""
         barang = self.cari_by_id(id)
         if barang is None:
             return []
         return [barang]
 
     def _cari_berdasarkan_teks(self, kunci):
+        """Pencarian linear: mengembalikan laporan yang salah satu kolomnya
+        mengandung kata kunci (tidak membedakan huruf besar/kecil).
+        """
         hasil = []
 
         for barang in self.data:
@@ -214,9 +294,19 @@ class DaftarBarang:
         return hasil
 
     def cari_by_id(self, id):
+        """Mencari satu laporan berdasarkan ID memakai Binary Search."""
         return cari_biner(self.data, id)
 
     def _ambil(self, id, kelas=Barang):
+        """Mengambil laporan berdasarkan ID dan memastikan jenisnya sesuai.
+
+        Args:
+            id: ID laporan.
+            kelas: jenis laporan yang diharapkan, default semua jenis (Barang).
+
+        Raises:
+            ValueError: jika ID tidak ada atau jenis laporannya tidak sesuai.
+        """
         barang = self.cari_by_id(id)
 
         if barang is None:
@@ -230,6 +320,14 @@ class DaftarBarang:
         return barang
 
     def cocokkan(self, id_temuan, id_hilang):
+        """Memasangkan laporan temuan dengan laporan hilang.
+
+        Kedua laporan harus berstatus AKTIF. Setelah dicocokkan, keduanya
+        berstatus COCOK dan saling menyimpan ID pasangannya.
+
+        Returns:
+            Pesan keberhasilan untuk ditampilkan di UI.
+        """
         temuan = self._ambil(id_temuan, BarangTemuan)
         hilang = self._ambil(id_hilang, BarangHilang)
 
@@ -248,6 +346,13 @@ class DaftarBarang:
         )
 
     def serah_terima(self, id):
+        """Menyelesaikan laporan yang sudah dicocokkan (barang sudah diserahkan).
+
+        Laporan dan pasangannya diubah ke tahap SELESAI.
+
+        Returns:
+            Pesan keberhasilan beserta status akhir kedua laporan.
+        """
         barang = self._ambil(id)
 
         if barang.tahap != COCOK:
@@ -272,6 +377,11 @@ class DaftarBarang:
         )
 
     def batalkan(self, id):
+        """Membatalkan pencocokan sehingga kedua laporan kembali AKTIF.
+
+        Returns:
+            Pesan keberhasilan untuk ditampilkan di UI.
+        """
         barang = self._ambil(id)
 
         if barang.tahap != COCOK:
@@ -290,6 +400,13 @@ class DaftarBarang:
         return "Kecocokan dibatalkan, kedua laporan kembali aktif."
 
     def tutup(self, id):
+        """Menutup laporan hilang karena pemilik sudah menemukan barangnya sendiri.
+
+        Hanya bisa untuk laporan hilang yang masih AKTIF.
+
+        Returns:
+            Pesan keberhasilan untuk ditampilkan di UI.
+        """
         barang = self._ambil(id, BarangHilang)
 
         if barang.tahap != AKTIF:

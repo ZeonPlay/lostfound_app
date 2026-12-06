@@ -1,3 +1,5 @@
+"""Antarmuka pengguna (GUI) aplikasi memakai Tkinter."""
+
 import tkinter as tk
 from tkinter import ttk, messagebox
 
@@ -20,7 +22,16 @@ KOLOM = {
 
 
 class AplikasiUI:
+    """Jendela utama aplikasi dengan tiga tab:
+    lapor barang hilang, lapor barang temuan, serta daftar dan proses laporan.
+    """
     def __init__(self, root, daftar):
+        """Menyusun seluruh tampilan dan menampilkan data awal.
+
+        Args:
+            root: jendela utama Tkinter.
+            daftar: objek DaftarBarang yang mengelola data.
+        """
         self.daftar = daftar
         self.urut_kolom = "ID"
         self.terbalik = False
@@ -47,6 +58,15 @@ class AplikasiUI:
             messagebox.showwarning("Data Bermasalah", daftar.peringatan)
 
     def _form(self, parent, kelas):
+        """Membuat tab formulir laporan sesuai kolom di kelas.form.
+
+        Args:
+            parent: widget induk (Notebook).
+            kelas: BarangHilang atau BarangTemuan.
+
+        Returns:
+            Frame berisi formulir.
+        """
         frame = ttk.Frame(parent, padding=12)
         entries = []
 
@@ -63,10 +83,20 @@ class AplikasiUI:
             entries.append(entry)
 
         def bersih():
+            """Mengosongkan semua kolom isian formulir.
+
+            Ditulis di dalam _form() agar bisa langsung memakai list entries
+            milik formulir ini.
+            """
             for entry in entries:
                 entry.delete(0, "end")
 
         def simpan_formulir():
+            """Mengambil isian formulir, menyimpan laporan, lalu memperbarui tabel.
+
+            Ditulis di dalam _form() agar tahu entries dan kelas milik formulir ini.
+            Tampilkan peringatan jika isian tidak valid atau file gagal disimpan.
+            """
             try:
                 nilai = []
                 for entry in entries:
@@ -103,6 +133,11 @@ class AplikasiUI:
         return frame
 
     def _panel(self, parent):
+        """Membuat tab daftar laporan: pencarian, tabel, detail, dan tombol proses.
+
+        Returns:
+            Frame berisi panel daftar laporan.
+        """
         panel = ttk.Frame(parent, padding=12)
         self.var_cari = tk.StringVar()
         self.var_jenis = tk.StringVar(value="Semua Jenis")
@@ -211,11 +246,17 @@ class AplikasiUI:
         return panel
 
     def _reset(self):
+        """Mengosongkan pencarian dan filter, lalu menampilkan semua laporan."""
         self.var_cari.set("")
         self.var_jenis.set("Semua Jenis")
         self.refresh()
 
     def urut(self, kolom):
+        """Mengatur pengurutan saat judul kolom diklik.
+
+        Klik kolom yang sama membalik arah urutan; klik kolom lain
+        mengurutkan kolom tersebut secara menaik.
+        """
         if kolom == self.urut_kolom:
             self.terbalik = not self.terbalik
         else:
@@ -225,6 +266,12 @@ class AplikasiUI:
         self.refresh()
 
     def _aksi(self, fungsi, *entries):
+        """Menjalankan proses laporan (cocokkan, serah terima, dll.) dari tombol.
+
+        Args:
+            fungsi: method DaftarBarang yang dijalankan.
+            *entries: pasangan (kolom input, nama kolom) berisi ID laporan.
+        """
         try:
             daftar_id = []
 
@@ -242,6 +289,10 @@ class AplikasiUI:
         self.refresh()
 
     def _detail(self, _event=None):
+        """Menampilkan detail laporan yang dipilih di tabel.
+
+        ID laporan juga otomatis diisi ke kolom proses.
+        """
         pilihan = self.tabel.selection()
         barang = None
 
@@ -259,6 +310,10 @@ class AplikasiUI:
         self.teks_detail.config(state="disabled")
 
     def refresh(self):
+        """Memperbarui isi tabel sesuai pencarian, filter, dan urutan terkini.
+
+        Juga memperbarui ringkasan jumlah laporan per status.
+        """
         jenis = self.var_jenis.get()
         filters = {}
 

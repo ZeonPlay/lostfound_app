@@ -1,3 +1,8 @@
+"""Unit test untuk logika data di lostfoundkampus.services (tanpa UI).
+
+Jalankan dari folder project dengan: python -m unittest -v
+"""
+
 import json
 import os
 import tempfile
@@ -20,6 +25,9 @@ from lostfoundkampus.services import (
 
 
 def buat_contoh():
+    """Membuat DaftarBarang tanpa file berisi 3 laporan contoh:
+    ID 1 dompet hilang, ID 2 kunci hilang, ID 3 dompet temuan.
+    """
     daftar = DaftarBarang()
     daftar.laporkan(
         BarangHilang,
@@ -49,7 +57,9 @@ def buat_contoh():
 
 
 class TestDaftarBarang(unittest.TestCase):
+    """Kumpulan pengujian untuk sorting, searching, proses laporan, dan file."""
     def test_urutkan_naik_dan_turun(self):
+        """Merge Sort mengurutkan naik dan turun tanpa mengubah data asli."""
         daftar = buat_contoh()
         nama = lambda hasil: [barang.nama for barang in hasil]
 
@@ -66,6 +76,7 @@ class TestDaftarBarang(unittest.TestCase):
         self.assertEqual([barang.id for barang in daftar.data], [1, 2, 3])
 
     def test_cari_kata_kunci_dan_filter(self):
+        """Pencarian kata kunci, ID, dan filter jenis memberi hasil yang benar."""
         daftar = buat_contoh()
 
         self.assertEqual(len(daftar.cari("DOMPET")), 2)
@@ -75,12 +86,14 @@ class TestDaftarBarang(unittest.TestCase):
         self.assertEqual(daftar.cari("tidak ada"), [])
 
     def test_cari_biner(self):
+        """Binary Search menemukan ID yang ada dan mengembalikan None jika tidak ada."""
         daftar = buat_contoh()
 
         self.assertEqual(cari_biner(daftar.data, 2).nama, "Kunci")
         self.assertIsNone(cari_biner(daftar.data, 99))
 
     def test_cocokkan_lalu_serah_terima(self):
+        """Alur lengkap: cocokkan, serah terima, lalu hitung jumlah status."""
         daftar = buat_contoh()
         daftar.cocokkan(3, 1)
 
@@ -103,6 +116,7 @@ class TestDaftarBarang(unittest.TestCase):
         )
 
     def test_input_tidak_valid(self):
+        """Isian kosong dan pencocokan dengan jenis terbalik ditolak dengan ValueError."""
         daftar = buat_contoh()
 
         with self.assertRaises(ValueError):
@@ -112,6 +126,7 @@ class TestDaftarBarang(unittest.TestCase):
             daftar.cocokkan(1, 3)
 
     def test_batalkan_dan_tutup_laporan(self):
+        """Pembatalan mengembalikan laporan ke AKTIF; laporan hilang bisa ditutup."""
         daftar = buat_contoh()
         daftar.cocokkan(3, 1)
         daftar.batalkan(1)
@@ -125,6 +140,7 @@ class TestDaftarBarang(unittest.TestCase):
         self.assertEqual(daftar.cari_by_id(2).tahap, DITUTUP)
 
     def test_simpan_dan_muat_ulang(self):
+        """Data yang disimpan ke file bisa dimuat ulang dengan isi yang sama."""
         with tempfile.TemporaryDirectory() as folder:
             path = os.path.join(folder, "data.json")
             daftar = DaftarBarang(path)
@@ -145,6 +161,7 @@ class TestDaftarBarang(unittest.TestCase):
             self.assertIsNone(hasil_muat_ulang.peringatan)
 
     def test_detail_disimpan_dengan_nama_kolom(self):
+        """Kolom detail disimpan ke JSON sebagai dict lengkap dengan nama kolom."""
         with tempfile.TemporaryDirectory() as folder:
             path = os.path.join(folder, "data.json")
             daftar = DaftarBarang(path)
@@ -166,6 +183,7 @@ class TestDaftarBarang(unittest.TestCase):
             )
 
     def test_muat_format_lama_detail_berupa_daftar(self):
+        """File format lama (detail berupa list) tetap bisa dimuat."""
         with tempfile.TemporaryDirectory() as folder:
             path = os.path.join(folder, "data.json")
             data_lama = [
@@ -189,6 +207,7 @@ class TestDaftarBarang(unittest.TestCase):
             self.assertEqual(barang.detail["Barang dititipkan di"], "Satpam")
 
     def test_file_rusak_tidak_crash(self):
+        """File JSON rusak tidak membuat aplikasi crash dan memunculkan peringatan."""
         with tempfile.TemporaryDirectory() as folder:
             path = os.path.join(folder, "data.json")
 
@@ -200,6 +219,7 @@ class TestDaftarBarang(unittest.TestCase):
             self.assertIsNotNone(daftar.peringatan)
 
     def test_file_belum_ada(self):
+        """File yang belum ada dianggap data kosong tanpa peringatan."""
         with tempfile.TemporaryDirectory() as folder:
             path = os.path.join(folder, "belum_ada.json")
             daftar = DaftarBarang(path)

@@ -1,3 +1,9 @@
+"""Model data laporan barang hilang dan barang temuan.
+
+Berisi konstanta tahap laporan, class Barang beserta turunannya,
+serta fungsi dari_dict untuk membangun objek dari data JSON.
+"""
+
 from datetime import date
 
 
@@ -13,6 +19,14 @@ JUMLAH_KOLOM_DASAR = 3
 
 
 class Barang:
+    """Class dasar untuk satu laporan barang.
+
+    Atribut class:
+        jenis: kode jenis laporan ("HILANG" atau "TEMUAN" di class turunan).
+        form: label kolom formulir. Tiga pertama selalu nama, deskripsi, lokasi;
+            sisanya kolom tambahan yang disimpan di atribut detail.
+        label: teks status untuk setiap tahap (AKTIF, COCOK, SELESAI, DITUTUP).
+    """
     jenis = "BARANG"
     form = ["Nama barang", "Deskripsi (ciri-ciri)", "Lokasi"]
     label = {
@@ -33,6 +47,19 @@ class Barang:
         tahap=AKTIF,
         id_terkait=0,
     ):
+        """Membuat objek laporan.
+
+        Args:
+            id: nomor unik laporan.
+            nama, deskripsi, lokasi: tiga kolom dasar formulir.
+            *extra: nilai kolom tambahan, urutannya sama dengan kolom_detail().
+            tanggal: tanggal laporan (YYYY-MM-DD). Default hari ini.
+            tahap: tahap laporan, default AKTIF.
+            id_terkait: ID laporan pasangannya, 0 jika belum dicocokkan.
+
+        Raises:
+            ValueError: jika jumlah *extra tidak sama dengan jumlah kolom tambahan.
+        """
         self.id = id
         self.nama = nama
         self.deskripsi = deskripsi
@@ -54,13 +81,16 @@ class Barang:
 
     @classmethod
     def kolom_detail(cls):
+        """Mengembalikan nama kolom tambahan (kolom setelah tiga kolom dasar)."""
         return cls.form[JUMLAH_KOLOM_DASAR:]
 
     @property
     def status(self):
+        """Teks status laporan sesuai tahap dan jenisnya, misalnya "Belum Ditemukan"."""
         return self.label[self.tahap]
 
     def info(self):
+        """Mengembalikan semua data laporan sebagai teks rapi untuk panel detail UI."""
         baris = {
             "ID": self.id,
             "Jenis": self.jenis,
@@ -84,6 +114,7 @@ class Barang:
         return "\n".join(hasil)
 
     def to_dict(self):
+        """Mengubah objek menjadi dict agar bisa disimpan ke file JSON."""
         return {
             "jenis": self.jenis,
             "id": self.id,
@@ -99,6 +130,7 @@ class Barang:
 
 
 class BarangHilang(Barang):
+    """Laporan barang hilang yang dibuat oleh pemilik barang."""
     jenis = "HILANG"
     form = [
         "Nama barang",
@@ -116,6 +148,7 @@ class BarangHilang(Barang):
 
 
 class BarangTemuan(Barang):
+    """Laporan barang temuan yang dibuat oleh orang yang menemukan barang."""
     jenis = "TEMUAN"
     form = [
         "Nama barang",
@@ -132,6 +165,14 @@ class BarangTemuan(Barang):
 
 
 def dari_dict(data):
+    """Membuat objek BarangHilang atau BarangTemuan dari dict hasil baca JSON.
+
+    Mendukung dua format detail: dict (format sekarang) dan list (format lama).
+
+    Raises:
+        ValueError: jika jenis tidak dikenal atau data detail tidak lengkap.
+        KeyError: jika kolom wajib seperti id atau nama tidak ada.
+    """
     jenis = data["jenis"]
 
     # Pilih cetakan objek berdasarkan jenis yang tersimpan di file.
